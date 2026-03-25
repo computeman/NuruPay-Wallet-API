@@ -1,0 +1,16 @@
+# === CRITICAL SECURITY ===
+.env
+
+# === Spring Boot / Maven ===
+target/
+*.jar
+*.war
+.mvn/wrapper/maven-wrapper.jar
+
+# === IDEs ===
+.idea/
+.vscode/
+*.iml
+
+# === Logs ===
+*.log

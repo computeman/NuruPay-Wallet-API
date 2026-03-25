@@ -1,0 +1,60 @@
+services:
+  # 1. The Vault: PostgreSQL for NuruPay
+  postgres:
+    image: postgres:15-alpine
+    container_name: nurupay-db
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: nurupay_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - nurupay_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d nurupay_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - nurupay-net
+
+  # 2. The High-Speed Cache: Redis (For caching Daraja API Tokens)
+  redis:
+    image: redis:7-alpine
+    container_name: nurupay-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - nurupay-net
+
+  # 3. The Security Guard: Keycloak (OAuth2 Identity Provider)
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.2
+    container_name: nurupay-auth
+    command: ["start-dev", "--http-port=8080"]
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    ports:
+      - "8081:8080" # Mapped to 8081 so Spring Boot can have 8080 later
+    networks:
+      - nurupay-net
+    
+    volumes:
+      - nurupay_keycloak_data:/opt/keycloak/data
+
+# Define a custom private network so they can talk securely
+networks:
+  nurupay-net:
+    driver: bridge
+
+# Define the persistent volume for the database
+volumes:
+  nurupay_pg_data:
+  nurupay_keycloak_data:
